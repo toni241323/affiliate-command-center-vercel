@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Affiliate Command Center Prototype</title>
+  <style>
+    :root {
+      --ink: #17212b;
+      --muted: #66717d;
+      --line: #d9e2e8;
+      --soft: #f6f8f9;
+      --panel: #ffffff;
+      --nav: #101820;
+      --teal: #0e8f8a;
+      --teal-soft: #dff4f2;
+      --gold: #c88922;
+      --green: #247a49;
+      --red: #b74242;
+      --blue: #3867a8;
+      --shadow: 0 16px 42px rgba(16, 24, 32, .08);
+      --radius: 8px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef3f5; color: var(--ink); }
+
+    .app { min-height: 100vh; display: grid; grid-template-columns: 244px minmax(0, 1fr); }
+    .sidebar {
+      background: var(--nav);
+      color: #eef6f5;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 6px 6px 18px;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+    .brand img { width: 42px; height: 42px; object-fit: contain; }
+    .brand strong { display: block; font-size: 14px; line-height: 1.2; }
+    .brand span { color: #a7b7bd; font-size: 12px; }
+
+    .nav { display: grid; gap: 5px; }
+    .nav button {
+      appearance: none;
+      border: 0;
+      width: 100%;
+      min-height: 42px;
+      border-radius: var(--radius);
+      background: transparent;
+      color: #c6d2d6;
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 0 12px;
+      cursor: pointer;
+      font: inherit;
+      text-align: left;
+    }
+    .nav button:hover, .nav button.active { background: rgba(255,255,255,.1); color: #fff; }
+    .glyph {
+      width: 24px;
+      height: 24px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 14px;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.08);
+      color: #d5e1e4;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    main { min-width: 0; padding: 24px; }
+    .topbar {
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .title-block h1 { margin: 0 0 5px; font-size: 26px; line-height: 1.15; }
+    .title-block p { margin: 0; color: var(--muted); font-size: 14px; }
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .select, .search, .primary, .ghost {
+      min-height: 38px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+      font: inherit;
+      font-size: 13px;
+    }
+    .search { width: 260px; }
+    .primary { border-color: var(--teal); background: var(--teal); color: #fff; font-weight: 700; cursor: pointer; }
+    .ghost { cursor: pointer; font-weight: 700; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+    .grid { display: grid; gap: 16px; }
+    .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+    .two-col { grid-template-columns: minmax(0, 1.35fr) minmax(340px, .65fr); }
+    .three-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .metric, .panel, .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .metric { padding: 16px; min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; }
+    .label { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+    .value { font-size: 28px; font-weight: 850; line-height: 1; margin-top: 12px; }
+    .delta { color: var(--green); font-size: 12px; font-weight: 700; margin-top: 8px; }
+    .delta.warn { color: var(--gold); }
+    .delta.bad { color: var(--red); }
+    .panel { padding: 16px; min-width: 0; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .panel h2 { margin: 0; font-size: 17px; line-height: 1.25; }
+    .hint, .meta { color: var(--muted); font-size: 13px; }
+
+    .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .table th, .table td { text-align: left; border-bottom: 1px solid #e7edf0; padding: 12px 8px; vertical-align: middle; }
+    .table th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+    .table tr:last-child td { border-bottom: 0; }
+    .right { text-align: right !important; }
+    .scroll { max-width: 100%; min-width: 0; }
+
+    .status {
+      display: inline-flex;
+      min-height: 24px;
+      align-items: center;
+      border-radius: 999px;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .active-status { background: var(--teal-soft); color: #076966; }
+    .risk-status { background: #fff0d9; color: #9b6418; }
+    .done-status { background: #e5f2e9; color: var(--green); }
+    .late-status { background: #f9e1df; color: var(--red); }
+
+    .progress { height: 8px; border-radius: 999px; background: #e5ebef; overflow: hidden; min-width: 92px; }
+    .bar { height: 100%; border-radius: inherit; background: var(--teal); }
+    .bar.gold { background: var(--gold); }
+    .bar.red { background: var(--red); }
+
+    .status-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .status-tile {
+      border: 1px solid #e2eaee;
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 13px;
+      display: grid;
+      grid-template-columns: 10px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      min-height: 76px;
+    }
+    .status-dot { width: 10px; height: 42px; border-radius: 999px; background: var(--teal); }
+    .status-dot.gold { background: var(--gold); }
+    .status-dot.red { background: var(--red); }
+    .status-dot.green { background: var(--green); }
+    .status-copy strong { display: block; font-size: 13px; margin-bottom: 3px; }
+    .status-copy span { color: var(--muted); font-size: 12px; }
+    .status-count { font-size: 28px; font-weight: 900; line-height: 1; }
+    .health-score {
+      display: inline-grid;
+      place-items: center;
+      min-width: 46px;
+      height: 28px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      background: #e8f6f2;
+      color: var(--green);
+    }
+    .health-score.warn { background: #fff4df; color: #9b6418; }
+    .health-score.bad { background: #ffecec; color: var(--red); }
+    .queue { display: grid; gap: 10px; }
+    .task {
+      display: grid;
+      grid-template-columns: 7px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 11px;
+      border: 1px solid #e7edf0;
+      border-radius: var(--radius);
+      background: #fff;
+    }
+    .stripe { width: 7px; height: 42px; border-radius: 99px; background: var(--teal); }
+    .stripe.gold { background: var(--gold); }
+    .stripe.red { background: var(--red); }
+    .task strong { display: block; font-size: 13px; margin-bottom: 3px; }
+    .task span { color: var(--muted); font-size: 12px; }
+
+    .announcement-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .announcement-card {
+      border: 1px solid #e0ebe6;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, #f6fbf8);
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+      min-height: 150px;
+    }
+    .announcement-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .announcement-top h3 { margin: 0 0 4px; font-size: 16px; line-height: 1.25; }
+    .announcement-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .mini-stat, .stat-box {
+      border: 1px solid #e4ebee;
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 9px;
+    }
+    .mini-stat strong, .stat-box strong { display: block; font-size: 15px; line-height: 1.1; margin-bottom: 4px; }
+    .mini-stat span, .stat-box span { color: var(--muted); font-size: 11px; }
+
+    .trend-panel {
+      background: linear-gradient(135deg, #e7f4f2, #fff7e8);
+      border-color: #c9e1de;
+    }
+    .trend-panel .panel-head {
+      border-bottom: 1px solid rgba(14,143,138,.18);
+      padding-bottom: 12px;
+    }
+    .trend-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .trend-card {
+      border: 1px solid rgba(255,255,255,.72);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.82);
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+      min-height: 154px;
+    }
+    .trend-card:nth-child(1) { background: #f0fbf7; }
+    .trend-card:nth-child(2) { background: #fff4df; }
+    .trend-card:nth-child(3) { background: #eef4ff; }
+    .trend-card:nth-child(4) { background: #f8efff; }
+    .trend-top { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+    .keyword { font-size: 16px; font-weight: 850; line-height: 1.2; }
+    .trend-tag {
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #edf7f6;
+      color: #08736f;
+      font-size: 11px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+    .trend-angle { color: var(--ink); font-size: 13px; line-height: 1.38; }
+    .trend-fit { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+    .chip {
+      border-radius: 999px;
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(23,33,43,.08);
+      color: #43515c;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .leaderboard { display: grid; gap: 10px; }
+    .leader-row {
+      display: grid;
+      grid-template-columns: 44px minmax(160px, 1fr) 92px 92px 104px 132px;
+      gap: 10px;
+      align-items: center;
+      min-height: 62px;
+      padding: 10px;
+      border: 1px solid #e7edf0;
+      border-radius: var(--radius);
+      background: #fff;
+      font-size: 13px;
+    }
+    .leader-row.creator-row { grid-template-columns: 44px minmax(150px, 1fr) 96px 96px 92px; }
+    .rank {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: #eef5f5;
+      color: var(--teal);
+      font-weight: 900;
+    }
+    .rank.gold { background: #fff0d9; color: #9b6418; }
+    .person strong { display: block; margin-bottom: 3px; }
+    .person span, .leader-metric span { color: var(--muted); font-size: 12px; }
+    .leader-metric strong { display: block; font-size: 15px; line-height: 1.1; }
+    .kpi-pill { display: grid; gap: 6px; min-width: 0; }
+    .kpi-pill strong { font-size: 13px; }
+
+    .mini-chart {
+      height: 190px;
+      display: flex;
+      align-items: end;
+      gap: 9px;
+      padding: 16px 6px 6px;
+      border-top: 1px solid #edf1f3;
+    }
+    .mini-chart div { flex: 1; min-width: 18px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #0e8f8a, #73bbb7); }
+    .card-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .card { padding: 15px; display: grid; gap: 12px; }
+    .brand-card, .campaign-card {
+      cursor: pointer;
+      text-align: left;
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+    .brand-card:hover, .brand-card.active, .campaign-card:hover, .campaign-card.active {
+      transform: translateY(-2px);
+      border-color: var(--teal);
+      box-shadow: 0 18px 46px rgba(14, 143, 138, .14);
+    }
+    .card-title { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .card h3 { margin: 0; font-size: 16px; line-height: 1.25; }
+    .split-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .company-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .company-card {
+      background: linear-gradient(135deg, #ffffff, #f3faf8);
+      border: 1px solid #dbe8e8;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 15px;
+      display: grid;
+      gap: 12px;
+    }
+    .company-card h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+    .company-brands {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .brief-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .field { padding: 11px; border: 1px solid #e5ecef; border-radius: var(--radius); background: #fbfcfd; min-height: 68px; }
+    .field b { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+    .field span { font-size: 13px; line-height: 1.4; }
+    .brand-detail { display: none; }
+    .brand-detail.active { display: grid; gap: 16px; }
+    .brand-hero {
+      display: grid;
+      grid-template-columns: 68px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      border: 1px solid #dbe7eb;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, #f5fbfa, #fff8ea);
+      padding: 14px;
+    }
+    .brand-mark {
+      width: 68px;
+      height: 68px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      color: var(--teal);
+      border: 1px solid #dce8ec;
+      font-weight: 900;
+      font-size: 20px;
+      overflow: hidden;
+      text-align: center;
+    }
+    .brand-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      padding: 8px;
+    }
+    .brand-hero h2 { margin: 0 0 4px; font-size: 22px; }
+    .brand-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .brand-tab {
+      min-height: 32px;
+      border: 1px solid #dce6eb;
+      border-radius: 999px;
+      background: #fff;
+      padding: 0 11px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      color: #43515c;
+    }
+    .shop-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .shop-info {
+      display: grid;
+      gap: 8px;
+      align-content: start;
+      border-left: 3px solid var(--teal);
+      padding: 10px 12px;
+      background: #f7fbfb;
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .shop-info .info-line {
+      grid-template-columns: 120px 1fr;
+    }
+    .brand-info-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr);
+      gap: 14px;
+    }
+    .brand-info-list {
+      display: grid;
+      gap: 7px;
+      font-size: 13px;
+    }
+    .info-line {
+      display: grid;
+      grid-template-columns: 138px 1fr;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .info-line b {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .contact-grid {
+      display: grid;
+      gap: 8px;
+    }
+    .contact-row {
+      display: grid;
+      grid-template-columns: 1fr .85fr 1.1fr 1fr;
+      gap: 8px;
+      padding: 9px;
+      border: 1px solid #e4ebee;
+      border-radius: var(--radius);
+      background: #fff;
+      font-size: 12px;
+    }
+    .brand-brief-box {
+      border: 1px solid #25313b;
+      border-radius: var(--radius);
+      padding: 13px;
+      background: #fff;
+    }
+    .execution-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .execution-card {
+      border: 1px solid #e1eaee;
+      border-radius: var(--radius);
+      background: #fbfcfd;
+      padding: 12px;
+      display: grid;
+      gap: 9px;
+      align-content: start;
+    }
+    .execution-card h3 {
+      margin: 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .mini-list {
+      margin: 0;
+      padding-left: 16px;
+      color: #43515c;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .brief-snippet {
+      border-left: 3px solid var(--teal);
+      background: #edf7f6;
+      padding: 9px 10px;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #20323a;
+    }
+    .ranking-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .ranking-card {
+      border: 2px solid #4d86df;
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 12px;
+    }
+    .ranking-card h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+    .ranking-row {
+      display: grid;
+      grid-template-columns: 1fr 80px 1fr;
+      gap: 8px;
+      padding: 3px 0;
+      font-size: 13px;
+    }
+    .ranking-card.affiliate .ranking-row {
+      grid-template-columns: 1fr 90px;
+    }
+    .project-strip {
+      border: 1px solid #dbe7eb;
+      border-radius: var(--radius);
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      align-items: stretch;
+      background: linear-gradient(135deg, #f8fbfb, #fffaf0);
+    }
+    .project-metric {
+      position: relative;
+      border: 1px solid #e1eaee;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.86);
+      color: var(--ink);
+      padding: 9px 10px;
+      display: grid;
+      align-content: center;
+      gap: 4px;
+      min-height: 64px;
+      overflow: hidden;
+    }
+    .project-metric::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: var(--teal);
+    }
+    .project-metric:nth-child(2)::before { background: var(--blue); }
+    .project-metric:nth-child(3)::before { background: var(--gold); }
+    .project-metric:nth-child(4)::before { background: var(--green); }
+    .project-metric strong {
+      font-size: 17px;
+      line-height: 1;
+      padding-left: 5px;
+    }
+    .project-metric span {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding-left: 5px;
+      letter-spacing: .04em;
+    }
+    .brand-campaign-table th {
+      white-space: nowrap;
+    }
+    .campaign-detail { display: none; }
+    .campaign-detail.active {
+      display: grid;
+      gap: 16px;
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid #dce8ec;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, #f7fbfb, #fffaf0);
+    }
+    .campaign-topline {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+    .campaign-identity, .campaign-links {
+      border: 1px solid #d9e7e8;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.9);
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+      box-shadow: 0 10px 26px rgba(16, 24, 32, .05);
+    }
+    .campaign-identity {
+      border-left: 4px solid var(--teal);
+    }
+    .campaign-links {
+      align-content: center;
+      background: linear-gradient(135deg, #ffffff, #eef8f7);
+    }
+    .identity-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .compact-info {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+      padding: 8px;
+      border-radius: 7px;
+      background: #f8fbfb;
+    }
+    .compact-info b {
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .compact-info span {
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+      font-weight: 700;
+    }
+    .campaign-links .shop-links {
+      gap: 8px;
+      justify-content: flex-start;
+    }
+    .campaign-links .chip {
+      background: #ffffff;
+      border-color: #cfe1e3;
+      color: #0c6764;
+      box-shadow: 0 6px 14px rgba(14, 143, 138, .08);
+    }
+    .campaign-progress {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .progress-card {
+      border: 1px solid #dce8ec;
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      box-shadow: 0 10px 22px rgba(16, 24, 32, .05);
+      position: relative;
+      overflow: hidden;
+    }
+    .progress-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 3px;
+      background: var(--teal);
+    }
+    .progress-card:nth-child(2)::before { background: var(--blue); }
+    .progress-card:nth-child(3)::before { background: var(--gold); }
+    .progress-card:nth-child(4)::before { background: var(--green); }
+    .progress-card:nth-child(5)::before { background: #7a5aa6; }
+    .campaign-detail .panel {
+      border-color: #dce8ec;
+      box-shadow: 0 10px 26px rgba(16, 24, 32, .05);
+    }
+    .campaign-detail .panel-head {
+      padding-bottom: 10px;
+      border-bottom: 1px solid #edf2f4;
+    }
+    .progress-card strong {
+      font-size: 18px;
+      line-height: 1;
+    }
+    .progress-card span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #edf2f4;
+      overflow: hidden;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), var(--blue));
+    }
+    .campaign-note-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .note-card {
+      border: 1px solid #e5ecef;
+      border-radius: var(--radius);
+      background: #fbfcfd;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .note-card h3 {
+      margin: 0;
+      font-size: 14px;
+    }
+    .note-card p {
+      margin: 0;
+      color: #43515c;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .campaign-detail .field {
+      min-height: auto;
+      background: #fbfcfd;
+      border-color: #e8eef1;
+      padding: 10px;
+    }
+    .campaign-detail .brief-grid {
+      gap: 8px;
+    }
+    .campaign-detail .field b {
+      color: #52616c;
+    }
+    .campaign-detail .shop-links .chip {
+      background: #f7fbfb;
+      border-color: #d7e7e7;
+    }
+    .deliverable-table th {
+      white-space: nowrap;
+    }
+    .deliverable-stack {
+      display: grid;
+      gap: 16px;
+    }
+    .profile { display: grid; grid-template-columns: 44px 1fr; gap: 11px; align-items: center; }
+    .avatar { width: 44px; height: 44px; border-radius: 8px; display: grid; place-items: center; background: #dcecee; color: #0b6967; font-weight: 900; }
+    .specialist-spotlight {
+      display: grid;
+      gap: 14px;
+    }
+    .specialist-main {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    .specialist-photo {
+      width: 92px;
+      height: 92px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background:
+        linear-gradient(135deg, rgba(14,143,138,.22), rgba(200,137,34,.22)),
+        #f3f7f8;
+      border: 1px solid #dce8ec;
+      color: #0b6967;
+      font-size: 26px;
+      font-weight: 900;
+      overflow: hidden;
+    }
+    .specialist-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .specialist-name {
+      margin: 0 0 4px;
+      font-size: 19px;
+      line-height: 1.2;
+    }
+    .recognition-copy {
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .recognition-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .recognition-note {
+      border-left: 3px solid var(--gold);
+      padding: 9px 10px;
+      background: #fff9ed;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      color: #72501d;
+      font-size: 12px;
+      line-height: 1.4;
+      font-weight: 700;
+    }
+    .report-preview { border: 1px solid #dde6eb; border-radius: var(--radius); background: #fff; padding: 18px; min-height: 440px; }
+    .report-band { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 16px 0; }
+    .team-row { display: grid; grid-template-columns: 1fr 110px 110px 110px; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid #e7edf0; font-size: 13px; }
+    .team-row:last-child { border-bottom: 0; }
+
+    @media (max-width: 1080px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { height: auto; position: static; padding: 14px; }
+      .brand { padding-bottom: 10px; }
+      .nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sidebar-footer { display: none; }
+      .metrics, .three-col, .card-list, .two-col, .status-summary, .trend-grid { grid-template-columns: 1fr 1fr; }
+      .company-grid { grid-template-columns: 1fr; }
+      .brand-info-grid, .ranking-grid { grid-template-columns: 1fr; }
+      .execution-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .project-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .campaign-progress, .campaign-note-grid, .campaign-topline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .identity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .announcement-list { grid-template-columns: 1fr; }
+      .search { width: 210px; }
+    }
+
+    @media (max-width: 720px) {
+      main { padding: 16px; }
+      .topbar { height: auto; align-items: stretch; flex-direction: column; }
+      .toolbar { justify-content: stretch; }
+      .search, .select, .primary, .ghost { width: 100%; }
+      .metrics, .three-col, .card-list, .two-col, .brief-grid, .status-summary, .trend-grid { grid-template-columns: 1fr; }
+      .company-grid { grid-template-columns: 1fr; }
+      .brand-info-grid, .ranking-grid, .project-strip, .execution-grid, .campaign-progress, .campaign-note-grid, .campaign-topline, .identity-grid { grid-template-columns: 1fr; }
+      .brand-hero { grid-template-columns: 1fr; }
+      .contact-row { grid-template-columns: 1fr; }
+      .info-line { grid-template-columns: 1fr; gap: 3px; }
+      .nav { grid-template-columns: 1fr 1fr; }
+      .table { min-width: 100%; font-size: 12px; }
+      .scroll { overflow-x: auto; }
+      .leader-row, .leader-row.creator-row { grid-template-columns: 38px 1fr 82px; }
+      .leader-row .optional, .leader-row.creator-row .optional { display: none; }
+      .kpi-pill { grid-column: 2 / -1; }
+      .announcement-stats, .report-band { grid-template-columns: 1fr; }
+      .specialist-main { grid-template-columns: 72px 1fr; }
+      .specialist-photo { width: 72px; height: 72px; font-size: 21px; }
+      .recognition-stats { grid-template-columns: 1fr; }
+      .team-row { grid-template-columns: 1fr 70px 70px; }
+      .team-row .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="assets/twos-emblem-transparent.png" alt="The Wise Owl Studios logo">
+        <div><strong>Affiliate Command Center</strong><span>The Wise Owl Studios</span></div>
+      </div>
+      <nav class="nav" aria-label="Main pages">
+        <button class="active" data-page="dashboard"><span class="glyph">D</span>Dashboard</button>
+        <button data-page="brands"><span class="glyph">B</span>Brands</button>
+        <button data-page="campaigns"><span class="glyph">C</span>Campaigns</button>
+        <button data-page="creators"><span class="glyph">A</span>Affiliates</button>
+        <button data-page="reports"><span class="glyph">R</span>Reports</button>
+        <button data-page="knowledge"><span class="glyph">K</span>Knowledge</button>
+        <button data-page="team"><span class="glyph">T</span>Team</button>
+      </nav>
+      <div class="sidebar-footer">Focus: make the next action obvious for every affiliate specialist, every day.</div>
+    </aside>
+
+    <main>
+      <section class="page active" id="dashboard">
+        <div class="topbar">
+          <div class="title-block">
+            <h1>Today Dashboard</h1>
+            <p>Daily operating view for active affiliate campaigns.</p>
+          </div>
+          <div class="toolbar">
+            <input class="search" value="Search campaign, brand, creator">
+            <select class="select"><option>June 2026</option><option>This week</option><option>This quarter</option></select>
+            <button class="primary">New Campaign</button>
+          </div>
+        </div>
+
+        <div class="grid metrics">
+          <div class="metric"><div><div class="label">Active Campaigns</div><div class="value">37</div></div><div class="delta">34 ongoing · 2 at risk · 1 overdue</div></div>
+          <div class="metric"><div><div class="label">Videos Posted</div><div class="value">9,000</div></div><div class="delta">90% of 10,000 target</div></div>
+          <div class="metric"><div><div class="label">Creators Engaged</div><div class="value">9,000</div></div><div class="delta warn">50% of 18,000 target</div></div>
+          <div class="metric"><div><div class="label">Total GMV</div><div class="value">₱752K</div></div><div class="delta">+12% vs last week</div></div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head"><h2>Campaign Status Summary</h2><span class="hint">Active campaigns by health status</span></div>
+          <div class="status-summary">
+            <div class="status-tile"><span class="status-dot"></span><div class="status-copy"><strong>Ongoing</strong><span>Running normally</span></div><div class="status-count">34</div></div>
+            <div class="status-tile"><span class="status-dot gold"></span><div class="status-copy"><strong>At Risk</strong><span>Needs attention</span></div><div class="status-count">2</div></div>
+            <div class="status-tile"><span class="status-dot red"></span><div class="status-copy"><strong>Overdue</strong><span>Past target date</span></div><div class="status-count">1</div></div>
+            <div class="status-tile"><span class="status-dot green"></span><div class="status-copy"><strong>Completed</strong><span>Closed this month</span></div><div class="status-count">28</div></div>
+          </div>
+        </div>
+
+        <div class="grid two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Campaign Health</h2><span class="hint">Active campaigns only</span></div>
+            <div class="scroll">
+              <table class="table">
+                <thead><tr><th>Campaign</th><th>Owner</th><th>Score</th><th>Videos</th><th>Creators</th><th>GMV</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>Dazzle Me Lip Tint Push</td><td>Shaine</td><td><span class="health-score warn">68</span></td><td><div class="progress"><div class="bar gold" style="width:68%"></div></div></td><td>104 / 180</td><td>₱188K</td><td><span class="status risk-status">At Risk</span></td></tr>
+                  <tr><td>Y.O.U Payday Boost</td><td>Sebby</td><td><span class="health-score">92</span></td><td><div class="progress"><div class="bar" style="width:92%"></div></div></td><td>230 / 250</td><td>₱304K</td><td><span class="status active-status">Ongoing</span></td></tr>
+                  <tr><td>Centrum Wellness Creators</td><td>Lyca</td><td><span class="health-score bad">42</span></td><td><div class="progress"><div class="bar red" style="width:42%"></div></div></td><td>86 / 220</td><td>₱96K</td><td><span class="status late-status">Overdue</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Action Queue</h2><span class="hint">Next owner and due date</span></div>
+            <div class="queue">
+              <div class="task"><span class="stripe red"></span><div><strong>Follow up 36 overdue creators</strong><span>Owner: Lyca · Centrum Wellness Creators · Due today</span></div><span class="status late-status">Today</span></div>
+              <div class="task"><span class="stripe gold"></span><div><strong>Confirm sample dispatch list</strong><span>Owner: Shaine · Dazzle Me Lip Tint Push · Due today</span></div><span class="status risk-status">Due</span></div>
+              <div class="task"><span class="stripe"></span><div><strong>Review top 10 affiliate videos</strong><span>Owner: Sebby · Y.O.U Payday Boost · Due Jun 30</span></div><span class="status active-status">Ready</span></div>
+              <div class="task"><span class="stripe"></span><div><strong>Send weekly client report</strong><span>Owner: Dave · Garnier Beauty Finders · Due Jul 1</span></div><span class="status active-status">Ready</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid two-col" style="margin-top:16px">
+          <div class="panel">
+            <div class="panel-head"><h2>Campaign Completion Announcements</h2><span class="hint">Celebrate closed campaigns and next wins</span></div>
+            <div class="announcement-list">
+              <div class="announcement-card">
+                <div class="announcement-top">
+                  <div><h3>Garnier Beauty Finders completed</h3><div class="meta">Owner: Dave · Closed today · Ready for client report</div></div>
+                  <span class="status done-status">Completed</span>
+                </div>
+                <div class="announcement-stats">
+                  <div class="mini-stat"><strong>₱298K</strong><span>Total GMV</span></div>
+                  <div class="mini-stat"><strong>400/400</strong><span>Creators</span></div>
+                  <div class="mini-stat"><strong>100%</strong><span>Video target</span></div>
+                </div>
+                <div class="meta">Suggested shoutout: Great work closing all creator deliverables on time.</div>
+              </div>
+              <div class="announcement-card">
+                <div class="announcement-top">
+                  <div><h3>Vice Cosmetics Payday Push completed</h3><div class="meta">Owner: Christine · Closed yesterday · Case study candidate</div></div>
+                  <span class="status done-status">Completed</span>
+                </div>
+                <div class="announcement-stats">
+                  <div class="mini-stat"><strong>₱214K</strong><span>Total GMV</span></div>
+                  <div class="mini-stat"><strong>310/300</strong><span>Creators</span></div>
+                  <div class="mini-stat"><strong>108%</strong><span>KPI hit</span></div>
+                </div>
+                <div class="meta">Suggested shoutout: Strong over-target finish and good creator activation quality.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Top Affiliate Specialist</h2><span class="hint">June 2026</span></div>
+            <div class="specialist-spotlight">
+              <div class="specialist-main">
+                <div class="specialist-photo" aria-label="Maxine Ciria photo placeholder">MC</div>
+                <div>
+                  <h3 class="specialist-name">Maxine Ciria</h3>
+                  <div class="meta">Affiliate Specialist of the Month</div>
+                  <p class="recognition-copy">Recognized for consistent KPI performance, fast creator follow-through, and strong campaign ownership across active accounts.</p>
+                </div>
+              </div>
+              <div class="recognition-stats">
+                <div class="mini-stat"><strong>205K</strong><span>GMV score</span></div>
+                <div class="mini-stat"><strong>780</strong><span>Videos posted</span></div>
+                <div class="mini-stat"><strong>96%</strong><span>On-time follow-up</span></div>
+              </div>
+              <div class="recognition-note">Suggested announcement: Congratulations Maxine for setting the standard this month. Your consistency and creator management helped the team move faster.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel trend-panel" style="margin-top:16px">
+          <div class="panel-head"><h2>Daily TikTok Keyword Trends</h2><span class="hint">Suggested keywords and angles for affiliates today</span></div>
+          <div class="trend-grid">
+            <div class="trend-card"><div class="trend-top"><div class="keyword">#glassskin</div><span class="trend-tag">+42%</span></div><div class="trend-angle">Use for before-after routines, affordable skincare finds, and quick morning glow demos.</div><div class="trend-fit"><span class="chip">Beauty</span><span class="chip">Y.O.U</span><span class="chip">Garnier</span></div></div>
+            <div class="trend-card"><div class="trend-top"><div class="keyword">budget makeup finds</div><span class="trend-tag">+31%</span></div><div class="trend-angle">Push price-led hooks: under ₱199, student-friendly kits, and sulit bundle comparisons.</div><div class="trend-fit"><span class="chip">Cosmetics</span><span class="chip">Dazzle Me</span><span class="chip">BLK</span></div></div>
+            <div class="trend-card"><div class="trend-top"><div class="keyword">what I ordered vs got</div><span class="trend-tag">+28%</span></div><div class="trend-angle">Best for authentic product proof, unboxing, texture shots, wear tests, and honest first impressions.</div><div class="trend-fit"><span class="chip">Shopee</span><span class="chip">TikTok Shop</span><span class="chip">UGC</span></div></div>
+            <div class="trend-card"><div class="trend-top"><div class="keyword">daily wellness routine</div><span class="trend-tag">+19%</span></div><div class="trend-angle">Use educational content with simple claims, routine-based storytelling, and reminder-style hooks.</div><div class="trend-fit"><span class="chip">Wellness</span><span class="chip">Centrum</span><span class="chip">Routine</span></div></div>
+          </div>
+        </div>
+
+        <div class="grid two-col" style="margin-top:16px">
+          <div class="panel">
+            <div class="panel-head"><h2>Team KPI Leaderboard</h2><span class="hint">GMV, video posted, creator posted</span></div>
+            <div class="leaderboard">
+              <div class="leader-row"><div class="rank gold">1</div><div class="person"><strong>Sebby</strong><span>Affiliate Specialist</span></div><div class="leader-metric"><strong>₱205K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>800</strong><span>Videos</span></div><div class="leader-metric optional"><strong>780</strong><span>Creators</span></div><div class="kpi-pill"><strong>102% KPI</strong><div class="progress"><div class="bar" style="width:100%"></div></div></div></div>
+              <div class="leader-row"><div class="rank">2</div><div class="person"><strong>Shaine</strong><span>Affiliate Specialist</span></div><div class="leader-metric"><strong>₱204K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>780</strong><span>Videos</span></div><div class="leader-metric optional"><strong>760</strong><span>Creators</span></div><div class="kpi-pill"><strong>98% KPI</strong><div class="progress"><div class="bar" style="width:98%"></div></div></div></div>
+              <div class="leader-row"><div class="rank">3</div><div class="person"><strong>Edmond</strong><span>Affiliate Specialist</span></div><div class="leader-metric"><strong>₱202K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>600</strong><span>Videos</span></div><div class="leader-metric optional"><strong>640</strong><span>Creators</span></div><div class="kpi-pill"><strong>94% KPI</strong><div class="progress"><div class="bar" style="width:94%"></div></div></div></div>
+              <div class="leader-row"><div class="rank">4</div><div class="person"><strong>Lyca</strong><span>Affiliate Specialist</span></div><div class="leader-metric"><strong>₱200K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>580</strong><span>Videos</span></div><div class="leader-metric optional"><strong>610</strong><span>Creators</span></div><div class="kpi-pill"><strong>88% KPI</strong><div class="progress"><div class="bar gold" style="width:88%"></div></div></div></div>
+              <div class="leader-row"><div class="rank">5</div><div class="person"><strong>Dave</strong><span>Affiliate Specialist</span></div><div class="leader-metric"><strong>₱195K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>450</strong><span>Videos</span></div><div class="leader-metric optional"><strong>520</strong><span>Creators</span></div><div class="kpi-pill"><strong>82% KPI</strong><div class="progress"><div class="bar gold" style="width:82%"></div></div></div></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Top Affiliate Creators</h2><span class="hint">Overall by GMV</span></div>
+            <div class="leaderboard">
+              <div class="leader-row creator-row"><div class="rank gold">1</div><div class="person"><strong>Bea Rose</strong><span>@bearosefinds · Beauty</span></div><div class="leader-metric"><strong>₱980K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>42</strong><span>Videos</span></div><div class="leader-metric optional"><strong>8.2%</strong><span>Engage</span></div></div>
+              <div class="leader-row creator-row"><div class="rank">2</div><div class="person"><strong>Carla Marie</strong><span>@carlahauls · Lifestyle</span></div><div class="leader-metric"><strong>₱862K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>39</strong><span>Videos</span></div><div class="leader-metric optional"><strong>7.4%</strong><span>Engage</span></div></div>
+              <div class="leader-row creator-row"><div class="rank">3</div><div class="person"><strong>Abbie Tolentino</strong><span>@abbietoks · Beauty</span></div><div class="leader-metric"><strong>₱596K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>28</strong><span>Videos</span></div><div class="leader-metric optional"><strong>6.9%</strong><span>Engage</span></div></div>
+              <div class="leader-row creator-row"><div class="rank">4</div><div class="person"><strong>Maria Isabel</strong><span>@mariareviews · Wellness</span></div><div class="leader-metric"><strong>₱554K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>24</strong><span>Videos</span></div><div class="leader-metric optional"><strong>6.5%</strong><span>Engage</span></div></div>
+              <div class="leader-row creator-row"><div class="rank">5</div><div class="person"><strong>Dani Coronel</strong><span>@danifinds · Beauty</span></div><div class="leader-metric"><strong>₱550K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>22</strong><span>Videos</span></div><div class="leader-metric optional"><strong>6.1%</strong><span>Engage</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid two-col" style="margin-top:16px">
+          <div class="panel"><div class="panel-head"><h2>GMV Trend</h2><span class="hint">All campaigns</span></div><div class="mini-chart"><div style="height:38%"></div><div style="height:46%"></div><div style="height:44%"></div><div style="height:58%"></div><div style="height:61%"></div><div style="height:76%"></div><div style="height:70%"></div><div style="height:88%"></div></div></div>
+          <div class="panel"><div class="panel-head"><h2>Top Brands</h2><span class="hint">GMV ranking</span></div><table class="table"><tbody><tr><td>Y.O.U</td><td class="right">₱304K</td></tr><tr><td>Dazzle Me</td><td class="right">₱188K</td></tr><tr><td>Garnier</td><td class="right">₱298K</td></tr><tr><td>BLK Cosmetics</td><td class="right">₱142K</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="page" id="brands">
+        <div class="topbar"><div class="title-block"><h1>Brands</h1><p>Client profiles, briefs, shop links, contacts, and campaign history.</p></div><div class="toolbar"><input class="search" value="Search brand"><button class="primary">Add Brand</button></div></div>
+        <div class="company-grid">
+          <div class="company-card">
+            <div class="card-title"><h3>Hebe Beauty Group</h3><span class="status active-status">Beauty Company</span></div>
+            <p class="meta">Parent company for multiple beauty brands managed under one commercial relationship.</p>
+            <div class="company-brands"><span class="chip">Dazzle Me</span><span class="chip">Y.O.U Beauty</span><span class="chip">barenbliss</span></div>
+            <div class="split-stats"><div class="stat-box"><strong>2</strong><span>Active brands</span></div><div class="stat-box"><strong>₱1.6M</strong><span>Group GMV</span></div><div class="stat-box"><strong>12</strong><span>Campaigns</span></div></div>
+          </div>
+          <div class="company-card">
+            <div class="card-title"><h3>Haleon</h3><span class="status active-status">Consumer Health</span></div>
+            <p class="meta">Parent company for wellness and consumer health brands with stricter content compliance needs.</p>
+            <div class="company-brands"><span class="chip">Centrum</span><span class="chip">Advil</span><span class="chip">Polident</span></div>
+            <div class="split-stats"><div class="stat-box"><strong>1</strong><span>Active brand</span></div><div class="stat-box"><strong>₱406K</strong><span>Group GMV</span></div><div class="stat-box"><strong>4</strong><span>Campaigns</span></div></div>
+          </div>
+        </div>
+        <div class="card-list">
+          <article class="card brand-card active" data-brand="you"><div class="card-title"><h3>Y.O.U Beauty</h3><span class="status active-status">4 Active</span></div><p class="meta">Hebe Beauty Group · TikTok Shop · Shopee · Beauty and cosmetics</p><div class="split-stats"><div class="stat-box"><strong>₱982K</strong><span>Total GMV</span></div><div class="stat-box"><strong>20K</strong><span>Affiliates</span></div><div class="stat-box"><strong>95%</strong><span>Video target</span></div></div></article>
+          <article class="card brand-card" data-brand="dazzle"><div class="card-title"><h3>Dazzle Me</h3><span class="status risk-status">1 At Risk</span></div><p class="meta">Hebe Beauty Group · TikTok Shop · Cosmetics · UGC-focused content</p><div class="split-stats"><div class="stat-box"><strong>₱618K</strong><span>Total GMV</span></div><div class="stat-box"><strong>8.4K</strong><span>Affiliates</span></div><div class="stat-box"><strong>85%</strong><span>Video target</span></div></div></article>
+          <article class="card brand-card" data-brand="centrum"><div class="card-title"><h3>Centrum</h3><span class="status late-status">Overdue</span></div><p class="meta">Haleon · TikTok Shop · Wellness · Educational creator content</p><div class="split-stats"><div class="stat-box"><strong>₱406K</strong><span>Total GMV</span></div><div class="stat-box"><strong>6.1K</strong><span>Affiliates</span></div><div class="stat-box"><strong>42%</strong><span>Video target</span></div></div></article>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <div class="brand-detail active" id="brand-you">
+            <div class="brand-hero"><div class="brand-mark">YOU</div><div><h2>Y.O.U Beauty</h2><p class="meta">Parent company: Hebe Beauty Group · Beauty and cosmetics brand focused on affordable, TikTok-friendly product education.</p><div class="shop-links"><span class="chip">Hebe Beauty Group</span><span class="chip">TikTok Shop</span><span class="chip">Shopee</span><span class="chip">Instagram</span></div></div><span class="status active-status">4 Active</span></div>
+            <div class="brand-info-grid">
+              <div class="brand-info-list">
+                <div class="info-line"><b>Brand Name</b><span>Y.O.U Beauty</span></div>
+                <div class="info-line"><b>Company Name</b><span>Hebe Beauty Group</span></div>
+                <div class="info-line"><b>Office Address</b><span>BGC, Taguig City</span></div>
+                <div class="info-line"><b>Working Hours</b><span>9:00 AM - 6:00 PM</span></div>
+                <div class="info-line"><b>Operation Days</b><span>Monday to Friday</span></div>
+                <div class="info-line"><b>Communication</b><span>Viber</span></div>
+              </div>
+              <div class="shop-info"><div class="info-line"><b>TikTok Shop ID</b><span>YOU-BEAUTY-PH-001</span></div><div class="info-line"><b>Shopee Shop</b><span>Y.O.U Official Store</span></div></div>
+            </div>
+            <div class="contact-grid">
+              <div class="contact-row"><strong>Bianca Reyes</strong><span>Brand Manager</span><span>bianca@you.example</span><span>0917 000 1101</span></div>
+              <div class="contact-row"><strong>Paula Lim</strong><span>Affiliate PIC</span><span>paula@you.example</span><span>0917 000 1102</span></div>
+              <div class="contact-row"><strong>Rina Cruz</strong><span>Approvals</span><span>rina@you.example</span><span>0917 000 1103</span></div>
+            </div>
+            <div class="brand-brief-box">
+              <div class="panel-head"><h2>Brand Brief</h2><span class="hint">Creator direction</span></div>
+              <div class="brief-grid"><div class="field"><b>Tagline</b><span>Beauty that performs for everyday confidence.</span></div><div class="field"><b>Short Brand Story</b><span>Affordable beauty products designed for practical routines and social commerce discovery.</span></div><div class="field"><b>Tone & Communication Style</b><span>Friendly, beauty-smart, Gen Z accessible, mixed Filipino and English.</span></div><div class="field"><b>Preferred Creator Language</b><span>Taglish, Filipino, and conversational English.</span></div><div class="field"><b>Target Audience</b><span>Women 18-34, students, young professionals, budget-conscious beauty buyers.</span></div><div class="field"><b>Sensitive Topics To Avoid</b><span>Medical claims, exaggerated before-after edits, competitor callouts, and unsafe skin claims.</span></div><div class="field"><b>Brands Admired On TikTok</b><span>Local beauty brands with honest demos, routine content, and creator-led reviews.</span></div><div class="field"><b>Links</b><span>Website · TikTok · Instagram · Facebook · Shopee · Lazada</span></div></div>
+            </div>
+            <div class="execution-grid">
+              <div class="execution-card"><h3>Best Creator Profile</h3><ul class="mini-list"><li>Beauty demo creators</li><li>GRWM and routine creators</li><li>Budget-friendly product reviewers</li></ul></div>
+              <div class="execution-card"><h3>Winning Angles</h3><ul class="mini-list"><li>Wear test</li><li>Beginner makeup kit</li><li>Under ₱399 routine</li></ul></div>
+              <div class="execution-card"><h3>Do Not Use</h3><ul class="mini-list"><li>Medical skin claims</li><li>Fake before-after edits</li><li>Competitor attack hooks</li></ul></div>
+              <div class="execution-card"><h3>Reusable Brief</h3><div class="brief-snippet">Create a friendly Taglish demo showing how this product fits an everyday beauty routine. Focus on texture, price value, and honest usage.</div></div>
+            </div>
+            <div class="ranking-grid">
+              <div class="ranking-card"><h3>Campaign Ranking Based On GMV</h3><div class="ranking-row"><span>Y.O.U Payday Boost</span><strong>980K</strong><span>Sebby</span></div><div class="ranking-row"><span>Lip Serum Push</span><strong>862K</strong><span>Shaine</span></div><div class="ranking-row"><span>Bundle Review Sprint</span><strong>596K</strong><span>Edmond</span></div><div class="ranking-row"><span>Glow Routine Push</span><strong>554K</strong><span>Lyca</span></div></div>
+              <div class="ranking-card affiliate"><h3>Top Affiliate Ranking Based On GMV</h3><div class="ranking-row"><span>Bea Rose</span><strong>980K</strong></div><div class="ranking-row"><span>Carla Marie</span><strong>862K</strong></div><div class="ranking-row"><span>Abbie Tolentino</span><strong>596K</strong></div><div class="ranking-row"><span>Maria Isabel</span><strong>554K</strong></div></div>
+            </div>
+            <div><div class="label" style="margin-bottom:8px">Projects</div><div class="project-strip"><div class="project-metric"><strong>7</strong><span>Total Campaigns</span></div><div class="project-metric"><strong>₱982K</strong><span>Total GMV</span></div><div class="project-metric"><strong>20,000</strong><span>Affiliates Onboarded</span></div><div class="project-metric"><strong>7,400</strong><span>Creators Posted</span></div></div></div>
+            <div class="scroll"><table class="table brand-campaign-table"><thead><tr><th>Campaigns</th><th>Status</th><th>Video</th><th>Affiliate</th><th>GMV</th><th>Specialist</th><th>Start Date</th><th>Date of Completion</th><th>Campaign Duration</th></tr></thead><tbody><tr><td>Campaign 1</td><td>Active</td><td>95%</td><td>95%</td><td>850K</td><td>Sebby</td><td>Jun 1</td><td>-</td><td>-</td></tr><tr><td>Campaign 2</td><td>At Risk</td><td>85%</td><td>85%</td><td>950K</td><td>Shaine</td><td>Jun 3</td><td>-</td><td>-</td></tr><tr><td>Campaign 3</td><td>Completed</td><td>100%</td><td>100%</td><td>965K</td><td>Edmond</td><td>May 1</td><td>May 28</td><td>27 days</td></tr><tr><td>Campaign 4</td><td>Completed</td><td>100%</td><td>100%</td><td>988K</td><td>Lyca</td><td>Apr 8</td><td>May 5</td><td>27 days</td></tr></tbody></table></div>
+          </div>
+
+          <div class="brand-detail" id="brand-dazzle">
+            <div class="brand-hero"><div class="brand-mark">DM</div><div><h2>Dazzle Me</h2><p class="meta">Parent company: Hebe Beauty Group · Cosmetics brand built for fast-moving TikTok content and price-led hooks.</p><div class="shop-links"><span class="chip">Hebe Beauty Group</span><span class="chip">TikTok Shop</span><span class="chip">Shopee</span><span class="chip">UGC</span></div></div><span class="status risk-status">1 At Risk</span></div>
+            <div class="brand-info-grid"><div class="brand-info-list"><div class="info-line"><b>Brand Name</b><span>Dazzle Me</span></div><div class="info-line"><b>Company Name</b><span>Hebe Beauty Group</span></div><div class="info-line"><b>Office Address</b><span>Makati City</span></div><div class="info-line"><b>Working Hours</b><span>9:00 AM - 6:00 PM</span></div><div class="info-line"><b>Operation Days</b><span>Monday to Friday</span></div><div class="info-line"><b>Communication</b><span>Viber</span></div></div><div class="shop-info"><div class="info-line"><b>TikTok Shop ID</b><span>DAZZLEME-PH-001</span></div><div class="info-line"><b>Shopee Shop</b><span>Dazzle Me Official</span></div></div></div>
+            <div class="contact-grid"><div class="contact-row"><strong>Trina Santos</strong><span>Affiliate PIC</span><span>trina@dazzleme.example</span><span>0917 000 2101</span></div><div class="contact-row"><strong>Janelle Tan</strong><span>Brand Manager</span><span>janelle@dazzleme.example</span><span>0917 000 2102</span></div></div>
+            <div class="brand-brief-box"><div class="panel-head"><h2>Brand Brief</h2><span class="hint">Creator direction</span></div><div class="brief-grid"><div class="field"><b>Tagline</b><span>Everyday glam made affordable.</span></div><div class="field"><b>Short Brand Story</b><span>Trend-first cosmetics for beauty shoppers who want practical color payoff at accessible prices.</span></div><div class="field"><b>Tone & Communication Style</b><span>Playful, affordable, confident, trend-first, and strong on sulit product positioning.</span></div><div class="field"><b>Preferred Creator Language</b><span>Taglish and Filipino with fast TikTok hooks.</span></div><div class="field"><b>Target Audience</b><span>Teens and young professionals looking for budget makeup finds and everyday glam.</span></div><div class="field"><b>Sensitive Topics To Avoid</b><span>Overstated durability claims, fake scarcity, unsafe cosmetic claims, and negative competitor content.</span></div></div></div>
+            <div class="execution-grid">
+              <div class="execution-card"><h3>Best Creator Profile</h3><ul class="mini-list"><li>Affordable makeup finders</li><li>Fast hook beauty creators</li><li>Student lifestyle creators</li></ul></div>
+              <div class="execution-card"><h3>Winning Angles</h3><ul class="mini-list"><li>Budget makeup finds</li><li>What I ordered vs got</li><li>Everyday glam under ₱199</li></ul></div>
+              <div class="execution-card"><h3>Do Not Use</h3><ul class="mini-list"><li>Fake scarcity claims</li><li>Overpromised wear time</li><li>Negative brand comparisons</li></ul></div>
+              <div class="execution-card"><h3>Reusable Brief</h3><div class="brief-snippet">Create a short, high-energy beauty video with a clear price/value hook. Show the product in use and why it is sulit for everyday glam.</div></div>
+            </div>
+            <div class="ranking-grid"><div class="ranking-card"><h3>Campaign Ranking Based On GMV</h3><div class="ranking-row"><span>Lip Tint Push</span><strong>618K</strong><span>Shaine</span></div><div class="ranking-row"><span>Budget Finds</span><strong>421K</strong><span>Lyca</span></div><div class="ranking-row"><span>Everyday Glam</span><strong>388K</strong><span>Dave</span></div></div><div class="ranking-card affiliate"><h3>Top Affiliate Ranking Based On GMV</h3><div class="ranking-row"><span>Carla Marie</span><strong>862K</strong></div><div class="ranking-row"><span>Dani Coronel</span><strong>550K</strong></div><div class="ranking-row"><span>Abbie Tolentino</span><strong>596K</strong></div></div></div>
+            <div><div class="label" style="margin-bottom:8px">Projects</div><div class="project-strip"><div class="project-metric"><strong>5</strong><span>Total Campaigns</span></div><div class="project-metric"><strong>₱618K</strong><span>Total GMV</span></div><div class="project-metric"><strong>8,400</strong><span>Affiliates Onboarded</span></div><div class="project-metric"><strong>3,100</strong><span>Creators Posted</span></div></div></div>
+            <div class="scroll"><table class="table brand-campaign-table"><thead><tr><th>Campaigns</th><th>Status</th><th>Video</th><th>Affiliate</th><th>GMV</th><th>Specialist</th><th>Start Date</th><th>Date of Completion</th><th>Campaign Duration</th></tr></thead><tbody><tr><td>Lip Tint Push</td><td>At Risk</td><td>85%</td><td>85%</td><td>618K</td><td>Shaine</td><td>Jun 5</td><td>-</td><td>-</td></tr><tr><td>Budget Finds</td><td>Active</td><td>92%</td><td>88%</td><td>421K</td><td>Lyca</td><td>Jun 8</td><td>-</td><td>-</td></tr><tr><td>Everyday Glam</td><td>Completed</td><td>100%</td><td>100%</td><td>388K</td><td>Dave</td><td>May 2</td><td>May 30</td><td>28 days</td></tr></tbody></table></div>
+          </div>
+
+          <div class="brand-detail" id="brand-centrum">
+            <div class="brand-hero"><div class="brand-mark">C</div><div><h2>Centrum</h2><p class="meta">Parent company: Haleon · Wellness brand requiring educational, careful, and compliant creator content.</p><div class="shop-links"><span class="chip">Haleon</span><span class="chip">Shopee</span><span class="chip">TikTok Shop</span><span class="chip">Wellness</span></div></div><span class="status late-status">Overdue</span></div>
+            <div class="brand-info-grid"><div class="brand-info-list"><div class="info-line"><b>Brand Name</b><span>Centrum</span></div><div class="info-line"><b>Company Name</b><span>Haleon</span></div><div class="info-line"><b>Office Address</b><span>Pasig City</span></div><div class="info-line"><b>Working Hours</b><span>9:00 AM - 5:00 PM</span></div><div class="info-line"><b>Operation Days</b><span>Monday to Friday</span></div><div class="info-line"><b>Communication</b><span>Email and Viber</span></div></div><div class="shop-info"><div class="info-line"><b>TikTok Shop ID</b><span>CENTRUM-PH-001</span></div><div class="info-line"><b>Shopee Shop</b><span>Centrum Official Store</span></div></div></div>
+            <div class="contact-grid"><div class="contact-row"><strong>Mika Flores</strong><span>E-commerce PIC</span><span>mika@centrum.example</span><span>0917 000 3101</span></div><div class="contact-row"><strong>Leo Ramos</strong><span>Approvals</span><span>leo@haleon.example</span><span>0917 000 3102</span></div></div>
+            <div class="brand-brief-box"><div class="panel-head"><h2>Brand Brief</h2><span class="hint">Creator direction</span></div><div class="brief-grid"><div class="field"><b>Tagline</b><span>Support your daily wellness routine.</span></div><div class="field"><b>Short Brand Story</b><span>A consumer health brand focused on credible wellness support and routine-based product education.</span></div><div class="field"><b>Tone & Communication Style</b><span>Helpful, credible, simple, educational, family-safe, and claim-conscious.</span></div><div class="field"><b>Preferred Creator Language</b><span>Filipino or English with clear disclaimers and simple explanations.</span></div><div class="field"><b>Target Audience</b><span>Adults building daily health routines, parents, working professionals, wellness shoppers.</span></div><div class="field"><b>Sensitive Topics To Avoid</b><span>Medical treatment claims, cure language, fear-based hooks, and unsupported health promises.</span></div></div></div>
+            <div class="execution-grid">
+              <div class="execution-card"><h3>Best Creator Profile</h3><ul class="mini-list"><li>Wellness educators</li><li>Mom and family creators</li><li>Routine-based lifestyle creators</li></ul></div>
+              <div class="execution-card"><h3>Winning Angles</h3><ul class="mini-list"><li>Daily wellness routine</li><li>Simple reminder content</li><li>Educational product explainer</li></ul></div>
+              <div class="execution-card"><h3>Do Not Use</h3><ul class="mini-list"><li>Cure or treatment claims</li><li>Fear-based hooks</li><li>Unsupported health promises</li></ul></div>
+              <div class="execution-card"><h3>Reusable Brief</h3><div class="brief-snippet">Create a calm educational video showing how the product fits a daily wellness routine. Keep claims simple, compliant, and easy to understand.</div></div>
+            </div>
+            <div class="ranking-grid"><div class="ranking-card"><h3>Campaign Ranking Based On GMV</h3><div class="ranking-row"><span>Wellness Creators</span><strong>406K</strong><span>Lyca</span></div><div class="ranking-row"><span>Routine Sprint</span><strong>122K</strong><span>Dave</span></div></div><div class="ranking-card affiliate"><h3>Top Affiliate Ranking Based On GMV</h3><div class="ranking-row"><span>Maria Isabel</span><strong>554K</strong></div><div class="ranking-row"><span>Bea Rose</span><strong>320K</strong></div><div class="ranking-row"><span>Carla Marie</span><strong>280K</strong></div></div></div>
+            <div><div class="label" style="margin-bottom:8px">Projects</div><div class="project-strip"><div class="project-metric"><strong>3</strong><span>Total Campaigns</span></div><div class="project-metric"><strong>₱406K</strong><span>Total GMV</span></div><div class="project-metric"><strong>6,100</strong><span>Affiliates Onboarded</span></div><div class="project-metric"><strong>1,650</strong><span>Creators Posted</span></div></div></div>
+            <div class="scroll"><table class="table brand-campaign-table"><thead><tr><th>Campaigns</th><th>Status</th><th>Video</th><th>Affiliate</th><th>GMV</th><th>Specialist</th><th>Start Date</th><th>Date of Completion</th><th>Campaign Duration</th></tr></thead><tbody><tr><td>Wellness Creators</td><td>Overdue</td><td>42%</td><td>39%</td><td>406K</td><td>Lyca</td><td>Jun 1</td><td>-</td><td>-</td></tr><tr><td>Routine Sprint</td><td>Active</td><td>72%</td><td>66%</td><td>122K</td><td>Dave</td><td>Jun 10</td><td>-</td><td>-</td></tr></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="campaigns">
+        <div class="topbar"><div class="title-block"><h1>Campaigns</h1><p>Campaign briefs, targets, creator deliverables, samples, and analysis.</p></div><div class="toolbar"><select class="select"><option>All statuses</option><option>At risk</option><option>Active</option></select><button class="primary">Create Campaign</button></div></div>
+        <div class="card-list">
+          <article class="card campaign-card active" data-campaign="you"><div class="card-title"><h3>Y.O.U Payday Boost</h3><span class="status active-status">Active</span></div><p class="meta">Owner: Sebby · 28 of 30 days · TikTok Shop</p><div class="split-stats"><div class="stat-box"><strong>616</strong><span>Videos</span></div><div class="stat-box"><strong>384</strong><span>Creators</span></div><div class="stat-box"><strong>₱304K</strong><span>GMV</span></div></div></article>
+          <article class="card campaign-card" data-campaign="dazzle"><div class="card-title"><h3>Dazzle Me Lip Tint Push</h3><span class="status risk-status">At Risk</span></div><p class="meta">Owner: Shaine · 18 of 28 days · TikTok Shop</p><div class="split-stats"><div class="stat-box"><strong>272</strong><span>Videos</span></div><div class="stat-box"><strong>104</strong><span>Creators</span></div><div class="stat-box"><strong>₱188K</strong><span>GMV</span></div></div></article>
+          <article class="card campaign-card" data-campaign="centrum"><div class="card-title"><h3>Centrum Wellness Creators</h3><span class="status late-status">Overdue</span></div><p class="meta">Owner: Lyca · 31 of 30 days · Shopee</p><div class="split-stats"><div class="stat-box"><strong>168</strong><span>Videos</span></div><div class="stat-box"><strong>86</strong><span>Creators</span></div><div class="stat-box"><strong>₱96K</strong><span>GMV</span></div></div></article>
+        </div>
+
+        <div class="campaign-detail active" id="campaign-you">
+          <div class="campaign-topline"><div class="campaign-identity"><div class="identity-grid"><div class="compact-info"><b>Brand</b><span>Y.O.U Beauty</span></div><div class="compact-info"><b>Campaign Title</b><span>Y.O.U Payday Boost</span></div><div class="compact-info"><b>TikTok Shop ID</b><span>YOU-PH-9241</span></div><div class="compact-info"><b>Shopee Account</b><span>Y.O.U Official Store</span></div><div class="compact-info"><b>Start Date</b><span>Jun 1, 2026</span></div><div class="compact-info"><b>End Date</b><span>Jun 30, 2026</span></div><div class="compact-info"><b>Days Remaining</b><span>2 days</span></div></div></div><div class="campaign-links"><div class="compact-info"><b>Affiliate Specialist</b><span>Sebby</span></div><div class="compact-info"><b>Status</b><span>Active</span></div><div class="compact-info"><b>Platform</b><span>TikTok Shop</span></div><div class="shop-links"><span class="chip">Product Brief</span><span class="chip">Campaign Brief</span><span class="chip">GC Link</span><span class="chip">Tracker Link</span></div></div></div>
+          <div class="campaign-progress"><div class="progress-card"><span>GMV Progress</span><strong>₱304K / ₱300K</strong><div class="bar"><i style="width:100%"></i></div></div><div class="progress-card"><span>Videos Posted</span><strong>616 / 600</strong><div class="bar"><i style="width:100%"></i></div></div><div class="progress-card"><span>Creators Posted</span><strong>384 / 360</strong><div class="bar"><i style="width:100%"></i></div></div><div class="progress-card"><span>Sample Sent</span><strong>350 / 400</strong><div class="bar"><i style="width:88%"></i></div></div><div class="progress-card"><span>Campaign Duration</span><strong>28 / 30 days</strong><div class="bar"><i style="width:93%"></i></div></div></div>
+          <div class="grid two-col">
+            <div class="panel"><div class="panel-head"><h2>Product Overview</h2><span class="hint">Brief, product, and content references</span></div><div class="brief-grid"><div class="field"><b>Hero Product</b><span>Y.O.U Glow Serum + Hydrating Cushion · ₱299 starter bundle.</span></div><div class="field"><b>Benefits & USP</b><span>Lightweight glow finish, affordable routine, beginner-friendly shade match.</span></div><div class="field"><b>Customer Problem</b><span>Needs a simple everyday glow routine without overspending.</span></div><div class="field"><b>Target Customer</b><span>Beauty buyers 18-34, students, and young professionals.</span></div><div class="field"><b>Hashtags & Keywords</b><span>#PaydayBeauty, #GlowRoutine, glass skin, affordable serum · competitors: Issy and BLK.</span></div><div class="field"><b>5 Relevant Content Links</b><span>Specialist adds five approved content links or creator pegs for this campaign.</span></div></div></div>
+            <div class="panel"><div class="panel-head"><h2>Campaign Details</h2><span class="hint">Rules for recruitment and execution</span></div><div class="brief-grid"><div class="field"><b>Objective</b><span>Push payday GMV with creator-led demos and quick routine videos.</span></div><div class="field"><b>Targets</b><span>600 videos · 400 affiliates · 350 of 400 samples sent.</span></div><div class="field"><b>Commission</b><span>Affiliate commission: 15% · Agency commission: 2%.</span></div><div class="field"><b>Sample Per Affiliate</b><span>Glow Serum, Hydrating Cushion, and payday bundle card.</span></div><div class="field"><b>Preferred Format</b><span>30-45 sec TikTok demo, GRWM, routine video, voucher reminder.</span></div><div class="field"><b>Promo & Sample Date</b><span>Payday bundle discount · sending sample starts Jun 3, 2026.</span></div></div></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h2>Recommended Content Angles</h2><span class="hint">Fast creator assignments</span></div><div class="shop-links"><span class="chip">Payday beauty haul under ₱500</span><span class="chip">Morning glow routine</span><span class="chip">Beginner makeup kit</span><span class="chip">GRWM affordable finds</span><span class="chip">Voucher reminder demo</span></div><div class="field" style="margin-top:10px"><b>Recommended Keywords</b><span>payday beauty haul, glass skin serum, affordable glow routine, beginner makeup kit, TikTok voucher finds</span></div></div>
+          <div class="panel"><div class="panel-head"><h2>Creators Joined Campaign</h2><span class="hint">Sample and deliverable monitoring</span></div><div class="scroll"><table class="table deliverable-table"><thead><tr><th>Creator</th><th>Joined Date</th><th>Sample Status</th><th>Deliverable Status</th><th>Assigned Format</th><th>Next Action</th></tr></thead><tbody><tr><td>Bea Rose</td><td>Jun 5</td><td>Received</td><td>Submitted</td><td>GRWM demo</td><td>Request second hook</td></tr><tr><td>Carla Marie</td><td>Jun 8</td><td>Received</td><td>Submitted</td><td>Voucher reminder</td><td>Boost top video</td></tr><tr><td>Abbie Tolentino</td><td>Jun 12</td><td>In transit</td><td>Pending</td><td>Live selling</td><td>Confirm sample receipt</td></tr></tbody></table></div></div>
+          <div class="panel deliverable-stack"><div class="panel-head"><h2>Creators & Deliverables</h2><span class="hint">Video and live selling tracker</span></div><div><div class="label" style="margin-bottom:8px">Video Creators</div><div class="scroll"><table class="table deliverable-table"><thead><tr><th>Creator</th><th>Date Posted</th><th>Video Link</th><th>Adcode</th><th>Post ID</th><th>GMV</th><th>Views</th><th>Likes</th><th>Engagement</th></tr></thead><tbody><tr><td>Bea Rose</td><td>Jun 22</td><td>Link</td><td>YOU-011</td><td>98201</td><td>₱82K</td><td>412K</td><td>18K</td><td>8.8%</td></tr><tr><td>Carla Marie</td><td>Jun 24</td><td>Link</td><td>YOU-014</td><td>98244</td><td>₱61K</td><td>280K</td><td>11K</td><td>7.4%</td></tr></tbody></table></div></div><div><div class="label" style="margin-bottom:8px">Live Selling Creators</div><div class="scroll"><table class="table deliverable-table"><thead><tr><th>Creator</th><th>Date Posted</th><th>Video Link</th><th>Adcode</th><th>Post ID</th><th>GMV</th><th>Views</th><th>Likes</th><th>Engagement</th></tr></thead><tbody><tr><td>Abbie Tolentino</td><td>Jun 29</td><td>-</td><td>YOU-L03</td><td>-</td><td>₱0</td><td>-</td><td>-</td><td>-</td></tr></tbody></table></div></div></div>
+          <div class="campaign-note-grid"><div class="note-card"><h3>AI Campaign Analysis</h3><p>Campaign already passed GMV target. Best-performing angle is "payday affordable glow routine"; next best action is to reuse the hook with mid-tier creators before the campaign closes.</p></div><div class="note-card"><h3>Specialist Note</h3><p>Prioritize late draft follow-ups and ask top creators to repost with voucher reminder. Client approval response is fast, so extra videos can still launch before close.</p></div><div class="note-card"><h3>Top Affiliate Creator</h3><p>Bea Rose leads this campaign with ₱82K GMV, 412K views, and the strongest engagement. Recommended for one more voucher-reminder video.</p></div></div>
+        </div>
+
+        <div class="campaign-detail" id="campaign-dazzle">
+          <div class="campaign-topline"><div class="campaign-identity"><div class="identity-grid"><div class="compact-info"><b>Brand</b><span>Dazzle Me</span></div><div class="compact-info"><b>Campaign Title</b><span>Lip Tint Push</span></div><div class="compact-info"><b>TikTok Shop ID</b><span>DAZZLE-PH-5012</span></div><div class="compact-info"><b>Shopee Account</b><span>Dazzle Me Official Store</span></div><div class="compact-info"><b>Start Date</b><span>Jun 5, 2026</span></div><div class="compact-info"><b>End Date</b><span>Jul 2, 2026</span></div><div class="compact-info"><b>Days Remaining</b><span>10 days</span></div></div></div><div class="campaign-links"><div class="compact-info"><b>Affiliate Specialist</b><span>Shaine</span></div><div class="compact-info"><b>Status</b><span>At Risk</span></div><div class="compact-info"><b>Platform</b><span>TikTok Shop</span></div><div class="shop-links"><span class="chip">Product Brief</span><span class="chip">Campaign Brief</span><span class="chip">GC Link</span><span class="chip">Tracker Link</span></div></div></div>
+          <div class="campaign-progress"><div class="progress-card"><span>GMV Progress</span><strong>₱188K / ₱350K</strong><div class="bar"><i style="width:54%"></i></div></div><div class="progress-card"><span>Videos Posted</span><strong>272 / 450</strong><div class="bar"><i style="width:60%"></i></div></div><div class="progress-card"><span>Creators Posted</span><strong>104 / 220</strong><div class="bar"><i style="width:47%"></i></div></div><div class="progress-card"><span>Sample Sent</span><strong>160 / 260</strong><div class="bar"><i style="width:62%"></i></div></div><div class="progress-card"><span>Campaign Duration</span><strong>18 / 28 days</strong><div class="bar"><i style="width:64%"></i></div></div></div>
+          <div class="grid two-col">
+            <div class="panel"><div class="panel-head"><h2>Product Overview</h2><span class="hint">Brief, product, and content references</span></div><div class="brief-grid"><div class="field"><b>Hero Product</b><span>Dazzle Me Ink-Licious Lip Tint bundle · ₱199 promo.</span></div><div class="field"><b>Benefits & USP</b><span>Strong shade payoff, budget price, and easy touch-up content.</span></div><div class="field"><b>Customer Problem</b><span>Needs a low-cost everyday lip product that looks good on camera.</span></div><div class="field"><b>Target Customer</b><span>Students and first-jobbers looking for budget makeup.</span></div><div class="field"><b>Hashtags & Keywords</b><span>#BudgetMakeup, #LipTintSwatch, student makeup · competitors: Ever Bilena and Squad.</span></div><div class="field"><b>5 Relevant Content Links</b><span>Specialist adds five swatch, wear-test, or student makeup content links.</span></div></div></div>
+            <div class="panel"><div class="panel-head"><h2>Campaign Details</h2><span class="hint">Rules for recruitment and execution</span></div><div class="brief-grid"><div class="field"><b>Objective</b><span>Recover creator posting pace and drive lip tint bundle sales before month-end.</span></div><div class="field"><b>Targets</b><span>450 videos · 220 affiliates · 160 of 260 samples sent.</span></div><div class="field"><b>Commission</b><span>Affiliate commission: 18% · Agency commission: 2%.</span></div><div class="field"><b>Sample Per Affiliate</b><span>Ink-Licious Lip Tint shade kit and bundle voucher card.</span></div><div class="field"><b>Preferred Format</b><span>20-35 sec TikTok, shade swatch, wear test, budget makeup find.</span></div><div class="field"><b>Promo & Sample Date</b><span>Buy 2 bundle voucher · sending sample starts Jun 7, 2026.</span></div></div></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h2>Recommended Content Angles</h2><span class="hint">Fast creator assignments</span></div><div class="shop-links"><span class="chip">Shade swatch by skin tone</span><span class="chip">Commute-proof wear test</span><span class="chip">Student kit under ₱300</span><span class="chip">One tint, three looks</span><span class="chip">Voucher reminder find</span></div><div class="field" style="margin-top:10px"><b>Recommended Keywords</b><span>lip tint swatch, budget makeup finds, student makeup, commute proof tint, morena lip tint</span></div></div>
+          <div class="panel"><div class="panel-head"><h2>Creators Joined Campaign</h2><span class="hint">Sample and deliverable monitoring</span></div><div class="scroll"><table class="table deliverable-table"><thead><tr><th>Creator</th><th>Joined Date</th><th>Sample Status</th><th>Deliverable Status</th><th>Assigned Format</th><th>Next Action</th></tr></thead><tbody><tr><td>Carla Marie</td><td>Jun 9</td><td>Received</td><td>Submitted</td><td>Shade swatch</td><td>Ask for shade ranking</td></tr><tr><td>Mae Santos</td><td>Jun 12</td><td>Received</td><td>Draft</td><td>Wear test</td><td>Approve with edits</td></tr><tr><td>Joanna Cruz</td><td>Jun 14</td><td>Not received</td><td>Pending</td><td>Live selling</td><td>Escalate sample issue</td></tr></tbody></table></div></div>
+          <div class="panel deliverable-stack"><div class="panel-head"><h2>Creators & Deliverables</h2><span class="hint">Video and live selling tracker</span></div><div><div class="label" style="margin-bottom:8px">Video Creators</div><div class="scroll"><table class="table deliverable-table"><thead><tr><th>Creator</th><th>Date Posted</th><th>Video Link</th><th>Adcode</th><th>Post ID</th><th>GMV</th><th>Views</th><th>Likes</th><th>Engagement</th></tr></thead><tbody><tr><td>Carla Marie</td><td>Jun 20</td><td>Link</td><td>DM-022</td><td>77218</td><td>₱44K</td><td>198K</td><td>7.8K</td><td>6.9%</td></tr><tr><td>Mae Santos</td><td>-</td><td>-</td><td>DM-031</td><td>-</td><td>₱0</td><td>-</td><td>-</td><td>-</td></tr></tbody></table></div></div><div><div class="label" style="margin-bottom:8px">Live Selling Creators</div><div class="scroll"><table class="table deliverable-table"><thead><tr><th>Creator</th><th>Date Posted</th><th>Video Link</th><th>Adcode</th><th>Post ID</th><th>GMV</th><th>Views</th><th>Likes</th><th>Engagement</th></tr></thead><tbody><tr><td>Joanna Cruz</td><td>-</td><td>-</td><td>DM-L02</td><td>-</td><td>₱0</td><td>-</td><td>-</td><td>-</td></tr></tbody></table></div></div></div>
+          <div class="campaign-note-grid"><div class="note-card"><h3>AI Campaign Analysis</h3><p>Campaign risk is from low creator activation, not weak GMV per posted creator. Focus on sample confirmation, creator replacements, and reusable swatch scripts.</p></div><div class="note-card"><h3>Specialist Note</h3><p>Need team lead support for creator replacement list. Best recovery path is 40 additional micro creators with fast swatch content.</p></div><div class="note-card"><h3>Top Affiliate Creator</h3><p>Carla Marie leads this campaign with ₱44K GMV. Her shade swatch format should be reused for the recovery batch.</p></div></div>
+        </div>
+
+        <div class="campaign-detail" id="campaign-centrum">
+          <div class="campaign-topline"><div class="campaign-identity"><div class="identity-grid"><div class="compact-info"><b>Brand</b><span>Centrum</span></div><div class="compact-info"><b>Campaign Title</b><span>Wellness Creators</span></div><div class="compact-info"><b>TikTok Shop ID</b><span>CENTRUM-PH-001</span></div><div class="compact-info"><b>Shopee Account</b><span>Centrum Official Store</span></div><div class="compact-info"><b>Start Date</b><span>Jun 1, 2026</span></div><div class="compact-info"><b>End Date</b><span>Jun 30, 2026</span></div><div class="compact-info"><b>Days Remaining</b><span>Overdue by 1 day</span></div></div></div><div class="campaign-links"><div class="compact-info"><b>Affiliate Specialist</b><span>Lyca</span></div><div class="compact-info"><b>Status</b><span>Overdue</span></div><div class="compact-info"><b>Platform</b><span>Shopee</span></div><div class="shop-links"><span class="chip">Product Brief</span><span class="chip">Campaign Brief</span><span class="chip">GC Link</span><span class="chip">Tracker Link</span></div></div></div>
+          <div class="campaign-progress"><div class="progress-card"><span>GMV Progress</span><strong>₱96K / ₱250K</strong><div class="bar"><i style="width:38%"></i></div></div><div class="progress-card"><span>Videos Posted</span><strong>168 / 300</strong><div class="bar"><i style="width:56%"></i></div></div><div class="progress-card"><span>Creators Posted</span><strong>86 / 180</strong><div class="bar"><i style="width:48%"></i></div></div><div class="progress-card"><span>Sample Sent</span><strong>110 / 160</strong><div class="bar"><i style="width:69%"></i></div></div><div class="progress-card"><span>Campaign Duration</span><strong>31 / 30 days</strong><div class="bar"><i style="width:100%"></i></div></div></div>
+          <div class="grid two-col">
+            <div class="panel"><div class="panel-head"><h2>Product Overview</h2><span class="hint">Brief, product, and content references</span></div><div class="brief-grid"><div class="field"><b>Hero Product</b><span>Centrum adult daily multivitamin · ₱399 wellness bundle.</span></div><div class="field"><b>Benefits & USP</b><span>Daily wellness support, routine-friendly format, credible consumer health brand.</span></div><div class="field"><b>Customer Problem</b><span>Needs simple wellness habits with easy-to-understand product education.</span></div><div class="field"><b>Target Customer</b><span>Working adults, parents, and wellness shoppers.</span></div><div class="field"><b>Hashtags & Keywords</b><span>#DailyWellness, vitamins reminder, Shopee wellness · competitors: Conzace and Enervon.</span></div><div class="field"><b>5 Relevant Content Links</b><span>Specialist adds five approved wellness routine or compliant explainer links.</span></div></div></div>
+            <div class="panel"><div class="panel-head"><h2>Campaign Details</h2><span class="hint">Rules for recruitment and execution</span></div><div class="brief-grid"><div class="field"><b>Objective</b><span>Build credible wellness awareness and improve Shopee affiliate conversion.</span></div><div class="field"><b>Targets</b><span>300 videos · 180 affiliates · 110 of 160 samples sent.</span></div><div class="field"><b>Commission</b><span>Affiliate commission: 12% · Agency commission: 2%.</span></div><div class="field"><b>Sample Per Affiliate</b><span>Centrum wellness bundle and compliant talking-points card.</span></div><div class="field"><b>Preferred Format</b><span>30-45 sec educational routine video, Shopee haul, family-safe explainer.</span></div><div class="field"><b>Promo & Sample Date</b><span>Shopee wellness voucher · sending sample starts Jun 4, 2026.</span></div></div></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h2>Recommended Content Angles</h2><span class="hint">Fast creator assignments</span></div><div class="shop-links"><span class="chip">Morning wellness routine</span><span class="chip">Desk vitamins reminder</span><span class="chip">Family-safe explainer</span><span class="chip">Shopee wellness haul</span><span class="chip">Habit checklist</span></div><div class="field" style="margin-top:10px"><b>Recommended Keywords</b><span>daily wellness routine, vitamins reminder, Shopee wellness, healthy habits, family wellness</span></div></div>
+          <div class="panel"><div class="panel-head"><h2>Creators Joined Campaign</h2><span class="hint">Sample and deliverable monitoring</span></div><div class="scroll"><table class="table deliverable-table"><thead><tr><th>Creator</th><th>Joined Date</th><th>Sample Status</th><th>Deliverable Status</th><th>Assigned Format</th><th>Next Action</th></tr></thead><tbody><tr><td>Maria Isabel</td><td>Jun 6</td><td>Received</td><td>Submitted</td><td>Routine explainer</td><td>Ask for routine remake</td></tr><tr><td>Donna Reyes</td><td>Jun 10</td><td>Received</td><td>For review</td><td>Wellness haul</td><td>Compliance check</td></tr><tr><td>Neil Cruz</td><td>Jun 13</td><td>In transit</td><td>Pending</td><td>Live selling</td><td>Escalate sample issue</td></tr></tbody></table></div></div>
+          <div class="panel deliverable-stack"><div class="panel-head"><h2>Creators & Deliverables</h2><span class="hint">Video and live selling tracker</span></div><div><div class="label" style="margin-bottom:8px">Video Creators</div><div class="scroll"><table class="table deliverable-table"><thead><tr><th>Creator</th><th>Date Posted</th><th>Video Link</th><th>Adcode</th><th>Post ID</th><th>GMV</th><th>Views</th><th>Likes</th><th>Engagement</th></tr></thead><tbody><tr><td>Maria Isabel</td><td>Jun 18</td><td>Link</td><td>CEN-018</td><td>55120</td><td>₱32K</td><td>90K</td><td>3.1K</td><td>4.8%</td></tr><tr><td>Donna Reyes</td><td>-</td><td>-</td><td>CEN-021</td><td>-</td><td>₱0</td><td>-</td><td>-</td><td>-</td></tr></tbody></table></div></div><div><div class="label" style="margin-bottom:8px">Live Selling Creators</div><div class="scroll"><table class="table deliverable-table"><thead><tr><th>Creator</th><th>Date Posted</th><th>Video Link</th><th>Adcode</th><th>Post ID</th><th>GMV</th><th>Views</th><th>Likes</th><th>Engagement</th></tr></thead><tbody><tr><td>Neil Cruz</td><td>-</td><td>-</td><td>CEN-L01</td><td>-</td><td>₱0</td><td>-</td><td>-</td><td>-</td></tr></tbody></table></div></div></div>
+          <div class="campaign-note-grid"><div class="note-card"><h3>AI Campaign Analysis</h3><p>Campaign needs a reset because approval speed and claim restrictions are slowing output. The highest-leverage fix is a pre-approved script bank for wellness creators.</p></div><div class="note-card"><h3>Specialist Note</h3><p>Recommend client approval of three compliant templates, then relaunch with creators who can explain daily routines clearly.</p></div><div class="note-card"><h3>Top Affiliate Creator</h3><p>Maria Isabel leads this campaign with ₱32K GMV. Her routine explainer is the best template for compliant creator replication.</p></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="creators">
+        <div class="topbar"><div class="title-block"><h1>Affiliates</h1><p>Creator database for campaign history, reliability, deliverables, samples, GMV, and rewards.</p></div><div class="toolbar"><input class="search" value="Search creator, niche, campaign"><select class="select"><option>All reliability</option><option>Priority creators</option><option>Needs follow-up</option><option>Watchlist</option></select><button class="primary">Add Affiliate</button></div></div>
+        <div class="grid metrics">
+          <div class="metric"><div><div class="label">Affiliate Database</div><div class="value">18K</div></div><div class="delta">Creators under The Wise Owl Studios</div></div>
+          <div class="metric"><div><div class="label">Active This Month</div><div class="value">3,920</div></div><div class="delta">Joined at least 1 campaign</div></div>
+          <div class="metric"><div><div class="label">Red-Flagged Creators</div><div class="value">214</div></div><div class="delta bad">Joined but did not submit</div></div>
+          <div class="metric"><div><div class="label">Priority Creators</div><div class="value">186</div></div><div class="delta">High GMV and reliable posting</div></div>
+        </div>
+        <div class="grid two-col" style="margin-top:16px">
+          <div class="panel"><div class="panel-head"><h2>Creator Reliability Watchlist</h2><span class="hint">Prevent repeat campaign issues</span></div><div class="scroll"><table class="table"><thead><tr><th>Creator</th><th>Joined</th><th>Submitted</th><th>No Submit</th><th>Samples</th><th>Reliability</th><th>Action</th></tr></thead><tbody><tr><td>Mae Santos</td><td>8</td><td>4</td><td>4</td><td>6 received</td><td><span class="status risk-status">58%</span></td><td>Limit new invites</td></tr><tr><td>Joanna Cruz</td><td>5</td><td>2</td><td>3</td><td>3 received</td><td><span class="status late-status">42%</span></td><td>Require approval</td></tr><tr><td>Neil Cruz</td><td>6</td><td>3</td><td>3</td><td>4 received</td><td><span class="status risk-status">55%</span></td><td>Follow up before sample</td></tr></tbody></table></div></div>
+          <div class="panel"><div class="panel-head"><h2>Reward Candidates</h2><span class="hint">Creators to prioritize and recognize</span></div><div class="leaderboard"><div class="leader-row creator-row"><div class="rank gold">1</div><div class="person"><strong>Bea Rose</strong><span>Beauty · TikTok</span></div><div class="leader-metric"><strong>₱980K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>42</strong><span>Videos</span></div><div class="leader-metric optional"><strong>98%</strong><span>Reliability</span></div></div><div class="leader-row creator-row"><div class="rank">2</div><div class="person"><strong>Carla Marie</strong><span>Lifestyle · TikTok</span></div><div class="leader-metric"><strong>₱862K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>39</strong><span>Videos</span></div><div class="leader-metric optional"><strong>94%</strong><span>Reliability</span></div></div><div class="leader-row creator-row"><div class="rank">3</div><div class="person"><strong>Maria Isabel</strong><span>Wellness · Shopee</span></div><div class="leader-metric"><strong>₱554K</strong><span>GMV</span></div><div class="leader-metric optional"><strong>24</strong><span>Videos</span></div><div class="leader-metric optional"><strong>91%</strong><span>Reliability</span></div></div></div></div>
+        </div>
+        <div class="panel" style="margin-top:16px"><div class="panel-head"><h2>Niche Summary</h2><span class="hint">Creator supply by category</span></div><div class="project-strip"><div class="project-metric"><strong>587</strong><span>Beauty & Lifestyle</span></div><div class="project-metric"><strong>987</strong><span>Tech</span></div><div class="project-metric"><strong>742</strong><span>Wellness</span></div><div class="project-metric"><strong>638</strong><span>Mom & Family</span></div></div></div>
+        <div class="panel" style="margin-top:16px"><div class="panel-head"><h2>Affiliate Campaign Database</h2><span class="hint">Participation, audience reach, location, and performance</span></div><div class="scroll"><table class="table"><thead><tr><th>Creator</th><th>Niche</th><th>Location</th><th>Campaigns Joined</th><th>TikTok Username</th><th>TikTok Followers</th><th>Facebook</th><th>Facebook Followers</th><th>Instagram</th><th>Instagram Followers</th><th>Videos</th><th>Total GMV</th><th>Reliability</th><th>Tag</th></tr></thead><tbody><tr><td>Bea Rose</td><td>Beauty</td><td>Metro Manila</td><td>14</td><td>@bearosebeauty</td><td>420K</td><td>Bea Rose Reviews</td><td>82K</td><td>@bearose</td><td>118K</td><td>42</td><td>₱980K</td><td>98%</td><td><span class="status active-status">Elite</span></td></tr><tr><td>Carla Marie</td><td>Lifestyle</td><td>South Luzon</td><td>12</td><td>@carlamariereviews</td><td>365K</td><td>Carla Marie</td><td>124K</td><td>@carlamarie</td><td>96K</td><td>39</td><td>₱862K</td><td>94%</td><td><span class="status active-status">Preferred</span></td></tr><tr><td>Abbie Tolentino</td><td>Beauty</td><td>North Luzon</td><td>9</td><td>@abbietolentino</td><td>188K</td><td>Abbie T.</td><td>45K</td><td>@abbiet</td><td>77K</td><td>28</td><td>₱596K</td><td>88%</td><td><span class="status risk-status">Monitor</span></td></tr><tr><td>Maria Isabel</td><td>Wellness</td><td>Visayas</td><td>8</td><td>@mariawellness</td><td>94K</td><td>Maria Isabel Wellness</td><td>210K</td><td>@mariaisabel</td><td>62K</td><td>24</td><td>₱554K</td><td>91%</td><td><span class="status active-status">Trusted</span></td></tr><tr><td>Mae Santos</td><td>Beauty</td><td>Metro Manila</td><td>8</td><td>@maesantosbeauty</td><td>76K</td><td>Mae Santos</td><td>18K</td><td>@maesantos</td><td>34K</td><td>12</td><td>₱112K</td><td>58%</td><td><span class="status risk-status">Watch</span></td></tr><tr><td>Joanna Cruz</td><td>Beauty</td><td>Mindanao</td><td>5</td><td>@joannacruzfinds</td><td>52K</td><td>Joanna Cruz</td><td>11K</td><td>@joannacruz</td><td>19K</td><td>7</td><td>₱48K</td><td>42%</td><td><span class="status late-status">Restricted</span></td></tr></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="reports">
+        <div class="topbar"><div class="title-block"><h1>Reports</h1><p>Fast weekly reports for clients and internal management.</p></div><div class="toolbar"><select class="select"><option>Y.O.U Payday Boost</option><option>Dazzle Me Lip Tint Push</option></select><button class="ghost">Preview</button><button class="primary">Export Report</button></div></div>
+        <div class="grid two-col"><div class="report-preview"><div class="panel-head"><h2>Client Report Preview</h2><span class="status active-status">Ready</span></div><p class="meta">Y.O.U Payday Boost · June 1-26, 2026 · Prepared by The Wise Owl Studios</p><div class="report-band"><div class="stat-box"><strong>₱304,806</strong><span>GMV vs ₱300,000 target</span></div><div class="stat-box"><strong>616</strong><span>Videos posted</span></div><div class="stat-box"><strong>384</strong><span>Creators activated</span></div></div></div><div class="panel"><div class="panel-head"><h2>Report Builder</h2><span class="hint">Choose what to include</span></div><div class="queue"><div class="task"><span class="stripe"></span><div><strong>Executive summary</strong><span>GMV, videos, creators, target completion</span></div><span class="status active-status">On</span></div><div class="task"><span class="stripe gold"></span><div><strong>Specialist notes</strong><span>Manual campaign analysis and recommendations</span></div><span class="status risk-status">Edit</span></div></div></div></div>
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-head"><h2>Weekly Team Review</h2><span class="hint">COO and team lead view</span></div>
+          <div class="scroll">
+            <table class="table">
+              <thead><tr><th>Focus Area</th><th>What To Check</th><th>Owner</th><th>Decision Needed</th></tr></thead>
+              <tbody>
+                <tr><td>Specialist Load</td><td>Shaine and Lyca have the highest risk load this week</td><td>Team Lead</td><td>Reassign creator follow-ups if no movement today</td></tr>
+                <tr><td>Campaign Bottleneck</td><td>Samples and creator submissions are slowing Dazzle and Centrum</td><td>COO</td><td>Approve escalation process with brand PICs</td></tr>
+                <tr><td>Top Performing Angle</td><td>Y.O.U payday affordable glow routine is exceeding target</td><td>Sebby</td><td>Replicate angle across 20 more creators</td></tr>
+                <tr><td>Coaching Need</td><td>At-risk campaigns need stronger creator replacement lists</td><td>Team Lead</td><td>Prepare replacement pool before next launch</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="knowledge">
+        <div class="topbar"><div class="title-block"><h1>Knowledge</h1><p>Training hub for affiliate specialists, especially newly onboarded team members.</p></div><div class="toolbar"><input class="search" value="Search SOP, term, or guide"><button class="primary">Add Guide</button></div></div>
+        <div class="grid metrics">
+          <div class="metric"><div><div class="label">Onboarding Path</div><div class="value">7 days</div></div><div class="delta">New specialist starter track</div></div>
+          <div class="metric"><div><div class="label">Core Playbooks</div><div class="value">12</div></div><div class="delta">Campaign, creators, samples, reports</div></div>
+          <div class="metric"><div><div class="label">Templates</div><div class="value">18</div></div><div class="delta">Briefs, scripts, follow-ups</div></div>
+          <div class="metric"><div><div class="label">Platform Guides</div><div class="value">2</div></div><div class="delta">TikTok Shop and Shopee</div></div>
+        </div>
+        <div class="grid two-col" style="margin-top:16px">
+          <div class="panel"><div class="panel-head"><h2>Affiliate Marketing Basics</h2><span class="hint">Start here</span></div><div class="queue"><div class="task"><span class="stripe"></span><div><strong>What affiliate specialists manage</strong><span>Recruitment, samples, creator deliverables, GMV monitoring, and reports</span></div><span class="status active-status">Guide</span></div><div class="task"><span class="stripe"></span><div><strong>Common affiliate terms</strong><span>GMV, commission, adcode, post ID, deliverable, creator activation</span></div><span class="status active-status">Glossary</span></div><div class="task"><span class="stripe gold"></span><div><strong>How campaign health is judged</strong><span>Videos, creators, samples, GMV pace, and days remaining</span></div><span class="status risk-status">Training</span></div></div></div>
+          <div class="panel"><div class="panel-head"><h2>Campaign SOP Library</h2><span class="hint">Daily execution</span></div><div class="queue"><div class="task"><span class="stripe"></span><div><strong>Campaign launch checklist</strong><span>Brief, links, sample list, creator pool, GC, tracker setup</span></div><span class="status active-status">SOP</span></div><div class="task"><span class="stripe"></span><div><strong>Sample tracking process</strong><span>Joined, approved, shipped, received, pending, replacement</span></div><span class="status active-status">SOP</span></div><div class="task"><span class="stripe red"></span><div><strong>At-risk escalation process</strong><span>When to escalate to team lead, COO, or brand PIC</span></div><span class="status late-status">Critical</span></div></div></div>
+        </div>
+        <div class="grid two-col" style="margin-top:16px">
+          <div class="panel"><div class="panel-head"><h2>Creator Communication Templates</h2><span class="hint">Copy and adapt</span></div><div class="brief-grid"><div class="field"><b>Creator Invite</b><span>Template for inviting creators to join a campaign with commission and sample details.</span></div><div class="field"><b>Sample Follow-Up</b><span>Message for confirming receipt, delivery issues, and expected posting date.</span></div><div class="field"><b>Deliverable Reminder</b><span>Reminder for creators who joined but have not submitted content yet.</span></div><div class="field"><b>Revision Request</b><span>Polite format for asking creators to revise hook, claim, caption, or product mention.</span></div></div></div>
+          <div class="panel"><div class="panel-head"><h2>Content Guidance</h2><span class="hint">Improve campaign output</span></div><div class="brief-grid"><div class="field"><b>Winning Angles</b><span>Budget finds, before-after demo, routine content, voucher reminders, product comparison.</span></div><div class="field"><b>Keyword Research</b><span>How to choose TikTok and Shopee keywords based on trend fit, product use, and audience intent.</span></div><div class="field"><b>Content To Avoid</b><span>Unsupported claims, fake scarcity, unsafe health or beauty claims, competitor attacks.</span></div><div class="field"><b>Good Deliverable</b><span>Clear hook, product shown, benefit explained, shop link/adcode working, posted on time.</span></div></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="team">
+        <div class="topbar"><div class="title-block"><h1>Team</h1><p>Specialist workload, performance, and coaching view.</p></div><div class="toolbar"><select class="select"><option>June 2026 leaderboard</option><option>This week</option></select></div></div>
+        <div class="grid metrics"><div class="metric"><div><div class="label">Top Specialist</div><div class="value">Maxine</div></div><div class="delta">205K weighted score</div></div><div class="metric"><div><div class="label">Team Videos</div><div class="value">4,090</div></div><div class="delta">+11% this month</div></div><div class="metric"><div><div class="label">Team Creators</div><div class="value">3,920</div></div><div class="delta warn">Need 580 more</div></div><div class="metric"><div><div class="label">At-Risk Load</div><div class="value">2</div></div><div class="delta bad">Needs lead support</div></div></div>
+        <div class="panel"><div class="panel-head"><h2>Specialist Leaderboard</h2><span class="hint">Balanced by GMV, videos, creators, and timeliness</span></div><div class="team-row"><strong>Sebby</strong><span>800 videos</span><span>205K GMV</span><span class="hide-sm">4 campaigns</span></div><div class="team-row"><strong>Shaine</strong><span>780 videos</span><span>204K GMV</span><span class="hide-sm">5 campaigns</span></div><div class="team-row"><strong>Edmond</strong><span>600 videos</span><span>202K GMV</span><span class="hide-sm">3 campaigns</span></div><div class="team-row"><strong>Lyca</strong><span>580 videos</span><span>200K GMV</span><span class="hide-sm">6 campaigns</span></div></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll(".nav button");
+    const pages = document.querySelectorAll(".page");
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        buttons.forEach((item) => item.classList.remove("active"));
+        pages.forEach((page) => page.classList.remove("active"));
+        button.classList.add("active");
+        document.getElementById(button.dataset.page).classList.add("active");
+      });
+    });
+
+    const brandCards = document.querySelectorAll(".brand-card");
+    const brandDetails = document.querySelectorAll(".brand-detail");
+    brandCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        brandCards.forEach((item) => item.classList.remove("active"));
+        brandDetails.forEach((detail) => detail.classList.remove("active"));
+        card.classList.add("active");
+        document.getElementById(`brand-${card.dataset.brand}`).classList.add("active");
+      });
+    });
+
+    const campaignCards = document.querySelectorAll(".campaign-card");
+    const campaignDetails = document.querySelectorAll(".campaign-detail");
+    campaignCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        campaignCards.forEach((item) => item.classList.remove("active"));
+        campaignDetails.forEach((detail) => detail.classList.remove("active"));
+        card.classList.add("active");
+        document.getElementById(`campaign-${card.dataset.campaign}`).classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>
